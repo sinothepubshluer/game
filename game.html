@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Galaxy Defender</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            overflow: hidden;
+            background: linear-gradient(135deg, #0c0c1e 0%, #1a1a3a 50%, #2a2a5a 100%);
+            width: 100vw;
+            height: 100vh;
+        }
+        
+        canvas {
+            width: 100% !important;
+            height: 100% !important;
+            display: block;
+            touch-action: none;
+        }
+        
+        .container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            display: flex;
+        }
+        
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 256px;
+            height: 100vh;
+            background: linear-gradient(180deg, #111827 0%, #000000 100%);
+            border-right: 2px solid #00f5ff;
+            z-index: 50;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .sidebar-header {
+            padding: 24px;
+            border-bottom: 1px solid #00f5ff;
+        }
+        
+        .sidebar-header h2 {
+            font-size: 24px;
+            font-weight: bold;
+            background: linear-gradient(to right, #00f5ff, #0099dd);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .sidebar-header h3 {
+            font-size: 18px;
+            color: #d1d5db;
+        }
+        
+        .sidebar-stats {
+            padding: 16px;
+            border-bottom: 1px solid #374151;
+        }
+        
+        .stat-item {
+            margin-bottom: 12px;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            color: #9ca3af;
+            text-transform: uppercase;
+        }
+        
+        .stat-value {
+            font-size: 18px;
+            font-weight: bold;
+            margin-top: 2px;
+        }
+        
+        .rank { color: #c084fc; }
+        .level { color: #00f5ff; }
+        .cash { color: #4ade80; }
+        .score { color: #ffffff; }
+        
+        .sidebar-nav {
+            padding: 16px;
+            flex: 1;
+        }
+        
+        .nav-btn {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            margin-bottom: 8px;
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            color: #d1d5db;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+            text-align: left;
+        }
+        
+        .nav-btn:hover {
+            background: #1f2937;
+            color: #00f5ff;
+        }
+        
+        .nav-btn.active {
+            background: #0891b2;
+            color: white;
+        }
+        
+        .menu-content {
+            width: calc(100% - 256px);
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            text-align: center;
+            z-index: 10;
+            margin-left: 256px;
+        }
+        
+        .menu-bg {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to bottom, rgba(88, 28, 135, 0.5), rgba(0, 0, 0, 1));
+            pointer-events: none;
+        }
+        
+        .menu-inner {
+            position: relative;
+            z-index: 10;
+        }
+        
+        h1 {
+            font-size: 56px;
+            font-weight: bold;
+            background: linear-gradient(to right, #00f5ff, #0099dd, #9333ea);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 32px;
+        }
+        
+        .subtitle {
+            font-size: 20px;
+            color: #d1d5db;
+            margin-bottom: 48px;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 32px;
+            margin-bottom: 48px;
+            max-width: 400px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        
+        .stat-box {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 16px;
+            border-radius: 8px;
+            border: 1px solid #00f5ff;
+        }
+        
+        .stat-box.full { grid-column: span 2; }
+        .stat-box.green { border-color: #4ade80; }
+        
+        .stat-box label {
+            font-size: 14px;
+            color: #00f5ff;
+            font-weight: bold;
+            display: block;
+        }
+        
+        .stat-box value {
+            font-size: 24px;
+            color: white;
+            display: block;
+            margin-top: 8px;
+        }
+        
+        .button-group {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin-bottom: 48px;
+        }
+        
+        button {
+            padding: 16px 32px;
+            font-size: 18px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-transform: uppercase;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(to right, #06b6d4, #0284c7);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: linear-gradient(to right, #0891b2, #0369a1);
+            transform: scale(1.05);
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(to right, #4ade80, #14b8a6);
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: linear-gradient(to right, #22c55e, #0d9488);
+            transform: scale(1.05);
+        }
+        
+        .instructions {
+            color: #9ca3af;
+            font-size: 14px;
+            max-width: 500px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        
+        .instructions p {
+            margin-bottom: 8px;
+        }
+        
+        .hud {
+            position: fixed;
+            top: 16px;
+            left: 272px;
+            right: 16px;
+            z-index: 40;
+            pointer-events: none;
+        }
+        
+        .hud-top {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+        }
+        
+        .hud-box {
+            background: rgba(0, 0, 0, 0.7);
+            padding: 16px;
+            border-radius: 8px;
+            border: 1px solid #00f5ff;
+        }
+        
+        .hud-box.green { border-color: #4ade80; }
+        .hud-box label {
+            color: #00f5ff;
+            font-weight: bold;
+            display: block;
+            font-size: 12px;
+        }
+        
+        .hud-box value {
+            font-size: 20px;
+            color: white;
+            display: block;
+            margin-top: 4px;
+        }
+        
+        .hud-bottom {
+            position: fixed;
+            bottom: 16px;
+            left: 272px;
+            right: 16px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 16px;
+            border-radius: 8px;
+            border: 1px solid #00f5ff;
+            z-index: 40;
+        }
+        
+        .health-label {
+            display: flex;
+            justify-content: space-between;
+            color: white;
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+        
+        .health-container {
+            width: 100%;
+            height: 12px;
+            background: #374151;
+            border-radius: 9999px;
+            overflow: hidden;
+        }
+        
+        .health-fill {
+            height: 100%;
+            background: #22c55e;
+            transition: all 0.3s;
+        }
+        
+        .health-fill.warning { background: #eab308; }
+        .health-fill.critical { background: #ef4444; }
+        
+        .pause-overlay, .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+        
+        .pause-box, .modal-content {
+            background: #111827;
+            padding: 32px;
+            border-radius: 8px;
+            border: 2px solid #00f5ff;
+            text-align: center;
+        }
+        
+        .modal-content {
+            max-width: 500px;
+            max-height: 80vh;
+            overflow-y: auto;
+            text-align: left;
+        }
+        
+        .pause-box h2 {
+            font-size: 32px;
+            color: #00f5ff;
+            margin-bottom: 16px;
+        }
+        
+        .modal-header h2 {
+            font-size: 28px;
+            background: linear-gradient(to right, #a855f7, #ec4899);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 8px;
+        }
+        
+        .cash-display {
+            font-size: 18px;
+            color: #4ade80;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .upgrade-item {
+            background: rgba(51, 51, 51, 0.5);
+            border: 1px solid #555;
+            border-radius: 8px;
+            padding: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            transition: all 0.2s;
+        }
+        
+        .upgrade-item:hover {
+            border-color: #a855f7;
+            background: rgba(51, 51, 51, 0.7);
+        }
+        
+        .upgrade-info {
+            flex: 1;
+        }
+        
+        .upgrade-name {
+            color: white;
+            font-weight: bold;
+            margin-bottom: 2px;
+        }
+        
+        .upgrade-level {
+            font-size: 12px;
+            color: #9ca3af;
+        }
+        
+        .upgrade-actions {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+        
+        .upgrade-cost {
+            font-size: 16px;
+            color: #fbbf24;
+            font-weight: bold;
+            min-width: 80px;
+            text-align: right;
+        }
+        
+        .upgrade-btn {
+            background: #a855f7;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 12px;
+            transition: all 0.2s;
+            text-transform: uppercase;
+            min-width: 80px;
+        }
+        
+        .upgrade-btn:hover:not(:disabled) {
+            background: #9333ea;
+            transform: scale(1.05);
+        }
+        
+        .upgrade-btn:disabled {
+            background: #555;
+            color: #999;
+            cursor: not-allowed;
+        }
+        
+        .close-btn {
+            background: #666;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 20px;
+            width: 100%;
+        }
+        
+        .close-btn:hover {
+            background: #777;
+        }
+    </style>
+</head>
+<body>
+    <div id="root" class="container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>GALAXY</h2>
+                <h3>DEFENDER</h3>
+            </div>
+            
+            <div class="sidebar-stats">
+                <div class="stat-item">
+                    <div class="stat-label">Rank</div>
+                    <div class="stat-value rank" id="sidebarRank">Cadet</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">Level</div>
+                    <div class="stat-value level" id="sidebarLevel">1</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">Cash</div>
+                    <div class="stat-value cash" id="sidebarCash">$0</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">Score</div>
+                    <div class="stat-value score" id="sidebarScore">0</div>
+                </div>
+            </div>
+            
+            <div class="sidebar-nav">
+                <button class="nav-btn active" onclick="showMenu()">🏠 Home</button>
+                <button class="nav-btn" onclick="showUpgrades()">⚡ Upgrades</button>
+                <button class="nav-btn" onclick="showShop()">🛒 Shop</button>
+            </div>
+        </aside>
+        
+        <main id="mainContent" style="width: 100%; height: 100%; position: relative;">
+            <div id="menuScreen" class="menu-content" style="display: flex;">
+                <div class="menu-bg"></div>
+                <div class="menu-inner">
+                    <h1>GALAXY DEFENDER</h1>
+                    <p class="subtitle">Survive the cosmic onslaught across endless waves</p>
+                    
+                    <div class="stats-grid">
+                        <div class="stat-box">
+                            <label>High Score</label>
+                            <value id="menuScore">0</value>
+                        </div>
+                        <div class="stat-box green">
+                            <label>Cash</label>
+                            <value id="menuCash">$0</value>
+                        </div>
+                        <div class="stat-box full">
+                            <label>Current Rank</label>
+                            <value id="menuRank">Cadet</value>
+                        </div>
+                    </div>
+                    
+                    <div class="button-group">
+                        <button class="btn-primary" onclick="startNewGame()">START GAME</button>
+                    </div>
+                    
+                    <div class="instructions">
+                        <p>⌨️ WASD or Arrow Keys to move • SPACE to shoot • ESC to pause</p>
+                        <p>💰 Earn cash defeating enemies • Use sidebar for Upgrades and Shop</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="gameScreen" style="display: none; width: 100%; height: 100%;">
+                <canvas id="gameCanvas"></canvas>
+                
+                <div class="hud">
+                    <div class="hud-top">
+                        <div class="hud-box">
+                            <label>SCORE</label>
+                            <value id="hudScore">0</value>
+                        </div>
+                        <div class="hud-box green">
+                            <label>CASH</label>
+                            <value id="hudCash">$0</value>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="hud-bottom">
+                    <div class="health-label">
+                        <span>HEALTH</span>
+                        <span id="healthText">100/100</span>
+                    </div>
+                    <div class="health-container">
+                        <div class="health-fill" id="healthBar" style="width: 100%"></div>
+                    </div>
+                </div>
+                
+                <div id="pauseOverlay" class="pause-overlay" style="display: none;">
+                    <div class="pause-box">
+                        <h2>GAME PAUSED</h2>
+                        <button class="btn-primary" onclick="resumeGame()">RESUME</button>
+                        <button class="btn-secondary" onclick="returnToMenu()">RETURN TO MENU</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="upgradesModal" class="modal-overlay" style="display: none;">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2>UPGRADES</h2>
+                        <div class="cash-display">Cash: $<span id="modalCash">0</span></div>
+                    </div>
+                    <div id="upgradesList"></div>
+                    <button class="close-btn" onclick="closeUpgrades()">Back to Menu</button>
+                </div>
+            </div>
+
+            <div id="shopModal" class="modal-overlay" style="display: none;">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2>SHOP</h2>
+                        <div class="cash-display">Cash: $<span id="shopCash">0</span></div>
+                    </div>
+                    <div id="shopList"></div>
+                    <button class="close-btn" onclick="closeShop()">Back to Menu</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const gameState = {
+            score: 0,
+            cash: 500,
+            level: 1,
+            health: 100,
+            maxHealth: 100,
+            rank: 'Cadet',
+            isPaused: false,
+            isPlaying: false,
+            upgrades: {
+                damage: 0,
+                speed: 0,
+                fireRate: 0,
+                maxHealth: 0
+            },
+            shopItems: {
+                healthPotion: 0,
+                shield: 0,
+                nuke: 0
+            }
+        };
+
+        const UPGRADES_CONFIG = [
+            { id: 'damage', name: 'Bullet Damage', baseCost: 100, maxLevel: 10, icon: '🔫' },
+            { id: 'speed', name: 'Ship Speed', baseCost: 100, maxLevel: 10, icon: '🚀' },
+            { id: 'fireRate', name: 'Fire Rate', baseCost: 150, maxLevel: 10, icon: '⚡' },
+            { id: 'maxHealth', name: 'Max Health', baseCost: 200, maxLevel: 10, icon: '❤️' }
+        ];
+
+        const SHOP_CONFIG = [
+            { id: 'healthPotion', name: 'Health Potion', cost: 50, effect: '+25 Health', icon: '🧪' },
+            { id: 'shield', name: 'Shield', cost: 200, effect: 'Temporary protection', icon: '🛡️' },
+            { id: 'nuke', name: 'Nuke', cost: 500, effect: 'Clear all enemies', icon: '💣' }
+        ];
+
+        function showMenu() {
+            document.getElementById('menuScreen').style.display = 'flex';
+            document.getElementById('gameScreen').style.display = 'none';
+            document.getElementById('upgradesModal').style.display = 'none';
+            document.getElementById('shopModal').style.display = 'none';
+        }
+
+        function showUpgrades() {
+            document.getElementById('upgradesModal').style.display = 'flex';
+            renderUpgrades();
+        }
+
+        function closeUpgrades() {
+            document.getElementById('upgradesModal').style.display = 'none';
+            showMenu();
+        }
+
+        function showShop() {
+            document.getElementById('shopModal').style.display = 'flex';
+            renderShop();
+        }
+
+        function closeShop() {
+            document.getElementById('shopModal').style.display = 'none';
+            showMenu();
+        }
+
+        function renderUpgrades() {
+            const upgradesList = document.getElementById('upgradesList');
+            upgradesList.innerHTML = '';
+            document.getElementById('modalCash').textContent = gameState.cash.toLocaleString();
+
+            UPGRADES_CONFIG.forEach(upgrade => {
+                const level = gameState.upgrades[upgrade.id] || 0;
+                const cost = Math.floor(upgrade.baseCost * Math.pow(1.15, level));
+                const canAfford = gameState.cash >= cost && level < upgrade.maxLevel;
+
+                const item = document.createElement('div');
+                item.className = 'upgrade-item';
+                item.innerHTML = `
+                    <div class="upgrade-info">
+                        <div style="font-size: 18px; margin-bottom: 4px;">${upgrade.icon}</div>
+                        <div class="upgrade-name">${upgrade.name}</div>
+                        <div class="upgrade-level">Level ${level}/${upgrade.maxLevel}</div>
+                    </div>
+                    <div class="upgrade-actions">
+                        <div class="upgrade-cost">$${cost.toLocaleString()}</div>
+                        <button class="upgrade-btn" onclick="purchaseUpgrade('${upgrade.id}')" ${!canAfford ? 'disabled' : ''}>
+                            ${level >= upgrade.maxLevel ? 'MAX' : 'BUY'}
+                        </button>
+                    </div>
+                `;
+                upgradesList.appendChild(item);
+            });
+        }
+
+        function renderShop() {
+            const shopList = document.getElementById('shopList');
+            shopList.innerHTML = '';
+            document.getElementById('shopCash').textContent = gameState.cash.toLocaleString();
+
+            SHOP_CONFIG.forEach(item => {
+                const canAfford = gameState.cash >= item.cost;
+                const shopItem = document.createElement('div');
+                shopItem.className = 'upgrade-item';
+                shopItem.innerHTML = `
+                    <div class="upgrade-info">
+                        <div style="font-size: 18px; margin-bottom: 4px;">${item.icon}</div>
+                        <div class="upgrade-name">${item.name}</div>
+                        <div class="upgrade-level">${item.effect}</div>
+                    </div>
+                    <div class="upgrade-actions">
+                        <div class="upgrade-cost">$${item.cost.toLocaleString()}</div>
+                        <button class="upgrade-btn" onclick="purchaseShopItem('${item.id}')" ${!canAfford ? 'disabled' : ''}>
+                            BUY
+                        </button>
+                    </div>
+                `;
+                shopList.appendChild(shopItem);
+            });
+        }
+
+        function purchaseUpgrade(upgradeId) {
+            const upgrade = UPGRADES_CONFIG.find(u => u.id === upgradeId);
+            const level = gameState.upgrades[upgradeId] || 0;
+            const cost = Math.floor(upgrade.baseCost * Math.pow(1.15, level));
+
+            if (gameState.cash >= cost && level < upgrade.maxLevel) {
+                gameState.cash -= cost;
+                gameState.upgrades[upgradeId] = (gameState.upgrades[upgradeId] || 0) + 1;
+                
+                if (upgradeId === 'maxHealth') {
+                    gameState.maxHealth += 10;
+                    gameState.health = gameState.maxHealth;
+                }
+                
+                renderUpgrades();
+                updateUI();
+            }
+        }
+
+        function purchaseShopItem(itemId) {
+            const item = SHOP_CONFIG.find(i => i.id === itemId);
+            if (gameState.cash >= item.cost) {
+                gameState.cash -= item.cost;
+                gameState.shopItems[itemId]++;
+
+                if (itemId === 'healthPotion') {
+                    gameState.health = Math.min(gameState.maxHealth, gameState.health + 25);
+                } else if (itemId === 'shield') {
+                    gameState.health = Math.min(gameState.maxHealth, gameState.health + 50);
+                }
+
+                renderShop();
+                updateUI();
+            }
+        }
+
+        function startNewGame() {
+            gameState.score = 0;
+            gameState.health = gameState.maxHealth;
+            gameState.isPlaying = true;
+            document.getElementById('menuScreen').style.display = 'none';
+            document.getElementById('gameScreen').style.display = 'block';
+            updateUI();
+        }
+
+        function returnToMenu() {
+            gameState.isPlaying = false;
+            gameState.isPaused = false;
+            document.getElementById('pauseOverlay').style.display = 'none';
+            showMenu();
+        }
+
+        function resumeGame() {
+            gameState.isPaused = false;
+            document.getElementById('pauseOverlay').style.display = 'none';
+        }
+
+        function updateUI() {
+            document.getElementById('hudScore').textContent = gameState.score.toLocaleString();
+            document.getElementById('hudCash').textContent = '$' + gameState.cash.toLocaleString();
+            document.getElementById('healthText').textContent = gameState.health + '/' + gameState.maxHealth;
+            document.getElementById('menuScore').textContent = gameState.score.toLocaleString();
+            document.getElementById('menuCash').textContent = '$' + gameState.cash.toLocaleString();
+            document.getElementById('sidebarCash').textContent = '$' + gameState.cash.toLocaleString();
+            document.getElementById('sidebarScore').textContent = gameState.score.toLocaleString();
+            
+            const healthPercent = (gameState.health / gameState.maxHealth) * 100;
+            const healthBar = document.getElementById('healthBar');
+            healthBar.style.width = healthPercent + '%';
+            
+            if (healthPercent > 60) {
+                healthBar.className = 'health-fill';
+            } else if (healthPercent > 30) {
+                healthBar.className = 'health-fill warning';
+            } else {
+                healthBar.className = 'health-fill critical';
+            }
+        }
+
+        // Keyboard controls
+        const keys = {};
+        window.addEventListener('keydown', (e) => {
+            keys[e.key.toLowerCase()] = true;
+            
+            if (e.key === 'Escape') {
+                if (gameState.isPlaying && !gameState.isPaused) {
+                    gameState.isPaused = true;
+                    document.getElementById('pauseOverlay').style.display = 'flex';
+                }
+            }
+        });
+        
+        window.addEventListener('keyup', (e) => {
+            keys[e.key.toLowerCase()] = false;
+        });
+
+        window.addEventListener('load', () => {
+            updateUI();
+        });
+    </script>
+</body>
+</html>
